@@ -400,8 +400,9 @@ enum FileState: Equatable { case original, patched, unknown(String) }
 
 /// LanguageSelectorPopup.NativeName：brtrue.s 7 → pop; nop（一律回傳 locale.LocaleName）
 /// ldarg.0 callvirt stloc.1 ldloca.s 1 call stloc.0 ldloc.0 [brtrue.s 7] ...（metadata token 每版不同，用萬用字元）
+/// 結尾不比對：build 27056957 起 else 分支從 `ldloc.0 callvirt ret` 變成多呼叫幾次再 ret
 let ilPattern: [UInt8?] = [0x02, 0x6f, nil, nil, nil, 0x0a, 0x0b, 0x12, 0x01, 0x28, nil, nil, nil, 0x0a, 0x0a, 0x06,
-                           nil, nil, 0x02, 0x6f, nil, nil, nil, 0x0a, 0x2a, 0x06, 0x6f, nil, nil, nil, 0x0a, 0x2a]
+                           nil, nil, 0x02, 0x6f, nil, nil, nil, 0x0a, 0x2a, 0x06, 0x6f, nil, nil, nil, 0x0a]
 let ilPatchOffset = 16
 
 func dllState(_ d: Data) -> (FileState, Int?) {
@@ -415,16 +416,20 @@ func dllState(_ d: Data) -> (FileState, Int?) {
     }
 }
 
-/// catalog.bin 裡三個 bundle 的記錄：... crc u32, size u32, 0x726, 0x767；CRC 清成 0 才能載入改過的 bundle
+/// catalog.bin 裡三個 bundle 的記錄：... crc u32, size u32, a u32, b u32；CRC 清成 0 才能載入改過的 bundle。
+/// a/b 是指向字串表的偏移，三筆記錄相同但每版不同（25508059～26869276 是 0x726/0x767，27056957 是 0xa46/0xa87），
+/// 所以不寫死：找出三個 bundle 都各只有一筆記錄帶著的那組 a/b。
 func catalogCRCOffsets(_ d: Data) -> [Int]? {
-    var offs: [Int] = []
+    var cands: [[(Int, Data)]] = []
     for size in catalogBundleSizes {
-        var pat = Data(); pat.le(UInt32(size)); pat.append(contentsOf: [0x26, 0x07, 0, 0, 0x67, 0x07, 0, 0])
-        let hits = d.find(pat.map { Optional($0) })
-        guard hits.count == 1, hits[0] >= 4 else { return nil }
-        offs.append(hits[0] - 4)
+        var pat = Data(); pat.le(UInt32(size))
+        let hits = d.find(pat.map { Optional($0) }).filter { $0 >= 4 && $0 + 12 <= d.count }
+        cands.append(hits.map { ($0, d.subdata(in: $0 + 4 ..< $0 + 12)) })
     }
-    return offs
+    guard let first = cands.first else { return nil }
+    let good = Set(first.map { $0.1 }).filter { t in cands.allSatisfy { c in c.filter { $0.1 == t }.count == 1 } }
+    guard good.count == 1, let t = good.first else { return nil }
+    return cands.map { c in c.first { $0.1 == t }!.0 - 4 }
 }
 
 func catalogState(_ d: Data) -> FileState {

@@ -5,7 +5,7 @@ Reads original Mac files, writes patched copies under <out dir> with the same re
 """
 import hashlib, json, os, re, struct, sys, io
 sys.path.insert(0, os.path.dirname(__file__))
-import ids, terms, ttg
+import ids, terms, ttg, tc_27056957
 from fontTools.ttLib import TTFont
 
 D, PAY, OUT = sys.argv[1:4]
@@ -27,13 +27,13 @@ CATALOG = 'StreamingAssets/aa/catalog.bin'
 DLL = 'Managed/Assembly-CSharp.dll'
 RES = 'resources.assets'
 
-# Steam build 26869276
+# Steam build 27056957
 MAC_ORIG = {
-    DLL: 'f9f5d8df261233895b160b4475a94d33f7854098c29ac0a5036a88dc90202ced',
-    RES: '11f27191c167b8df3891070b30df51409b7e82c47a878de47497cd29e8fe4e08',
-    CATALOG: 'edab5f581c8c17f2bf4882d2370ae766cabcff8618a57afa80be11e41eb0a391',
-    STR_BUNDLE: '638c9b59f4990fd0b978901edbe903d1c5739241069cc83320b4143652cdc385',
-    LOC_BUNDLE: 'd95363aa6fc8c66832d64c093fd5363d44ef4b49d37c136d948825dbae172a6d',
+    DLL: 'c87457b8a73e3996f8d74a4c89fae3e0a151e45788ba5d9c1034b37c7fed62f3',
+    RES: 'cc3462398fbd79228213ad0425eb33cacba3bf0a2d397672fd8f7e9f1c19e0c1',
+    CATALOG: '9c952704e335c0b03511a55fceb0cca215722f52b5979205310de439ab9f6aef',
+    STR_BUNDLE: '13522b7f8f367e7cf55d848a1d2d4fafcf77b33e010c437978ac0c4f5fb24c81',
+    LOC_BUNDLE: 'b76ee39397d4c754f4769a43c60a1946382a3672804ec932dcf21c0d32cf4eff',
     IMG_BUNDLE: 'dd88e3b6a33d53a2b712cb46ed7a2ee3df9c6fc0f3da0bbc6e877db24c91a6b1',
 }
 
@@ -56,7 +56,6 @@ TC_OVERRIDES = {
     ('Content_zh-Hans', 43188215582920704): '下一頁',
     ('Content_zh-Hans', 43188215608086528): '上一頁',
     ('Tutorial_zh-Hans', 28632190920146944): '你也可以點擊<style=c1>部件名稱</style>鍵來看看可選的選項。',
-    ('Tutorial_zh-Hans', 28632190932729856): '你可以透過<style=c1>前後翻頁</style>來瀏覽設計簿。',
     ('UI_zh-Hans', 28315391036997632): '丟棄布料',
     ('UI_zh-Hans', 40957591591829504): '減少動畫效果',
     ('UI_zh-Hans', 40960308741652480): '輪廓',
@@ -77,6 +76,9 @@ TC_OVERRIDES = {
     ('UI_zh-Hans', 1457183857295378): '報酬：<sprite=0>{0}',
     ('UI_zh-Hans', 6234992911826944): '作為成衣出售',
 }
+# build 27056957 新增／簡中改過的字串放在 tools/tc_27056957.py
+TC_OVERRIDES.update(tc_27056957.NEW)
+TC_OVERRIDES.update(tc_27056957.CHANGED)
 LOCALE_NAMES = {'Chinese (Simplified) (zh-Hans)': '繁體中文', 'Japanese (ja)': '日本語', 'English (en)': 'English'}
 
 
@@ -228,7 +230,8 @@ def port_dll():
     b = bytearray(open(os.path.join(D, DLL), 'rb').read())
     # LanguageSelectorPopup.NativeName: brtrue.s 7 -> pop; nop  (always return locale.LocaleName)
     # ldarg.0 callvirt stloc.1 ldloca.s 1 call stloc.0 ldloc.0 brtrue.s 7 ...（metadata token 每版不同）
-    il = re.compile(rb'\x02\x6f...\x0a\x0b\x12\x01\x28...\x0a\x0a\x06\x2d\x07\x02\x6f...\x0a\x2a\x06\x6f...\x0a\x2a', re.S)
+    # 結尾不比對：build 27056957 起 else 分支多了幾個呼叫
+    il = re.compile(rb'\x02\x6f...\x0a\x0b\x12\x01\x28...\x0a\x0a\x06\x2d\x07\x02\x6f...\x0a\x2a\x06\x6f...\x0a', re.S)
     hits = [m.start() for m in il.finditer(b)]
     assert len(hits) == 1, f'IL mismatch {hits}'
     off = hits[0] + 16
@@ -284,12 +287,17 @@ def port_images():
 
 def port_catalog():
     b = bytearray(open(os.path.join(D, CATALOG), 'rb').read())
-    # record layout: ... crc u32, size u32, 0x726, 0x767 ; zero CRC of the two rewritten bundles
-    tail = bytes.fromhex('2607000067070000')
-    for size in (os.path.getsize(os.path.join(D, b)) for b in (LOC_BUNDLE, STR_BUNDLE, IMG_BUNDLE)):
-        pat = struct.pack('<I', size) + tail
-        i = b.find(pat)
-        assert i > 0 and b.find(pat, i + 1) < 0, f'catalog record for size {size}'
+    # record layout: ... crc u32, size u32, a u32, b u32 ; zero CRC of the rewritten bundles.
+    # a/b（字串表偏移）三筆相同但每版不同（26869276 以前 0x726/0x767，27056957 是 0xa46/0xa87）→ 自動找
+    cands = []
+    for size in (os.path.getsize(os.path.join(D, x)) for x in (LOC_BUNDLE, STR_BUNDLE, IMG_BUNDLE)):
+        p = struct.pack('<I', size)
+        hits = [m.start() for m in re.finditer(re.escape(p), b) if m.start() >= 4]
+        cands.append({i: bytes(b[i + 4:i + 12]) for i in hits})
+    good = [t for t in set(cands[0].values()) if all(list(c.values()).count(t) == 1 for c in cands)]
+    assert len(good) == 1, f'catalog records {good}'
+    for c in cands:
+        i = next(i for i, t in c.items() if t == good[0])
         b[i - 4:i] = b'\0\0\0\0'
     open(out_path(CATALOG), 'wb').write(b)
     print('catalog done')
