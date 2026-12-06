@@ -56,6 +56,21 @@ DRESS_MEASURE = re.compile(r'([一這那每])條(?=[^，。！？；…\n]{0,15}
 OVERRIDES = {
     ('Content_zh-Hans', 22892765491597339): '黑色棋盤格鑲邊',  # Black Gingham Trim，原譯誤作「藍色」
     ('Content_zh-Hans', 22892765508374532): '蓋袖',            # Cap Sleeve，原譯「短袖」和 Short Sleeve 重複
+    # 2.4.1 布料色名：依遊戲材質的實際顏色與顏色分類修正
+    ('Content_zh-Hans', 25381225810800707): '駝色真絲',          # Camel Silk，原譯「煙灰色」和 Smoke Grey Silk 撞名
+    ('Content_zh-Hans', 25381225810800644): '椰殼棕棉布',        # Coconut Cotton，實際是深棕
+    ('Content_zh-Hans', 801922582822916): '天體印花棉布',        # Celeste Cotton，棕底金色太陽紋，不是藍色
+    ('Content_zh-Hans', 67952236806245): '銅綠色真絲',           # Aged Copper Silk，實際是銅鏽的灰綠
+    ('Content_zh-Hans', 20347480230051848): '極地藍亞麻',        # Arctic Linen，實際淺冰藍
+    ('Content_zh-Hans', 20347480234246192): '極地灰藍毛呢',      # Arctic Wool，實際灰藍
+    ('Content_zh-Hans', 20347480234246156): '蘭花粉真絲',        # Orchid Silk，實際粉紅（同 Orchid Pink Chiffon）
+    ('Content_zh-Hans', 20347480234246181): '藕紫色天鵝絨',      # Mauve Velvet，原譯「淡紫灰」；統一 Mauve＝藕紫色
+    ('Content_zh-Hans', 25381225814994975): '藕紫色鳥鳴天鵝絨',  # Mauve Birdsong Velvet，深酒紅底
+    ('Content_zh-Hans', 25381225810800696): '晴空亮面真絲',      # Blushing Skies Shimmer Silk，實際藍底，沒有紅色
+    ('Content_zh-Hans', 801922587017237): '晴空金銀絲',          # Blushing Skies Lurex（同系列，統一譯名）
+    ('Content_zh-Hans', 25381225810800642): '午夜黑銀花卉棉布',  # Midnight and Silver Floral Cotton，黑底銀花
+    ('Content_zh-Hans', 20347480234246158): '長春花藍真絲',      # Periwinkle Silk，統一 Periwinkle＝長春花藍
+    ('Content_zh-Hans', 67952236806159): '炭灰棉布',             # Charcoal Cotton，統一 Charcoal＝炭灰
 }
 DOUBLED = re.compile(r'裙裙|洋裝裙|上身身|片片|鈕釦釦')
 

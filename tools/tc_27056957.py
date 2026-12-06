@@ -85,12 +85,12 @@ NEW = {
     ('Content_zh-Hans', 48993546483183632): '銀色薄紗',  # Silver Tulle
     ('Content_zh-Hans', 48993546483183633): '酒紅薄紗',  # Wine Tulle
     ('Content_zh-Hans', 49303648792653824): '琥珀色雪紡',  # Amber Chiffon
-    ('Content_zh-Hans', 49303648817819648): '天藍色雪紡',  # Azure Chiffon
+    ('Content_zh-Hans', 49303648817819648): '蔚藍色雪紡',  # Azure Chiffon
     ('Content_zh-Hans', 49303648817819649): '波爾多紅雪紡',  # Bordeaux Chiffon
     ('Content_zh-Hans', 49303648817819650): '青瓷色雪紡',  # Celadon Chiffon
     ('Content_zh-Hans', 49303648817819651): '蜜橘色雪紡',  # Clementine Chiffon
     ('Content_zh-Hans', 49303648817819652): '水仙黃雪紡',  # Daffodil Chiffon
-    ('Content_zh-Hans', 49303648817819653): '紫紅色雪紡',  # Fuchsia Chiffon
+    ('Content_zh-Hans', 49303648817819653): '玫紅色雪紡',  # Fuchsia Chiffon
     ('Content_zh-Hans', 49303648817819654): '象牙白雪紡',  # Ivory Chiffon
     ('Content_zh-Hans', 49303648817819655): '翡翠綠雪紡',  # Jade Green Chiffon
     ('Content_zh-Hans', 49303648817819656): '月桂綠雪紡',  # Laurel Green Chiffon
@@ -111,7 +111,7 @@ NEW = {
     ('Content_zh-Hans', 49303648817819671): '紫羅蘭雪紡',  # Violet Chiffon
     ('Content_zh-Hans', 49303648817819672): '翠綠色雪紡',  # Viridian Green Chiffon
     ('Content_zh-Hans', 49303648817819673): '紫藤色雪紡',  # Wisteria Chiffon
-    ('Content_zh-Hans', 49305210088763392): '極地白巴里紗',  # Arctic White Voile
+    ('Content_zh-Hans', 49305210088763392): '極地藍巴里紗',  # Arctic White Voile
     ('Content_zh-Hans', 49305210101346304): '松鴉藍巴里紗',  # Blue Jay Voile
     ('Content_zh-Hans', 49305210101346305): '胭脂粉巴里紗',  # Blush Voile
     ('Content_zh-Hans', 49305210101346306): '水仙黃巴里紗',  # Daffodil Voile
